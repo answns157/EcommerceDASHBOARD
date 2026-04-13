@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart-Logis AI 지연 예측 시스템</title>
+    <style>
+        /* --- CSS 디자인 부분 --- */
+        * {
+            box-sizing: border-box;
+            font-family: 'Pretendard', 'Malgun Gothic', sans-serif;
+        }
+        body {
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .dashboard-container {
+            background-color: white;
+            width: 100%;
+            max-width: 600px;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        header {
+            background-color: #1a252f;
+            color: white;
+            padding: 24px;
+            text-align: center;
+        }
+        header h1 { margin: 0 0 10px 0; font-size: 24px; }
+        header p { margin: 0; font-size: 14px; color: #bdc3c7; }
+        main { padding: 24px; }
+        h2 {
+            font-size: 18px;
+            color: #2c3e50;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .form-group { margin-bottom: 20px; }
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #34495e;
+        }
+        input[type="range"], select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        button {
+            width: 100%;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover { background-color: #2980b9; }
+        .result-section { margin-top: 30px; }
+        .result-box {
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        .result-box.empty {
+            background-color: #f8f9fa;
+            color: #95a5a6;
+            border: 1px dashed #ccc;
+        }
+        .result-box.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .result-box.danger {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .solution-text {
+            display: block;
+            font-size: 14px;
+            margin-top: 10px;
+            font-weight: normal;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <header>
+            <h1>📦 Smart-Logis AI 대시보드</h1>
+            <p>글로벌 이커머스 화물 배송 지연 예측 시스템</p>
+        </header>
+
+        <main>
+            <section class="input-section">
+                <h2>화물 정보 입력</h2>
+                
+                <div class="form-group">
+                    <label for="weight">화물 무게 (g): <span id="weight-val" style="color:#e74c3c; font-size: 1.2em;">3000</span>g</label>
+                    <input type="range" id="weight" min="0" max="8000" step="100" value="3000">
+                </div>
+
+                <div class="form-group">
+                    <label for="mode">운송 수단 (Mode of Shipment):</label>
+                    <select id="mode">
+                        <option value="Ship">선박 (Ship)</option>
+                        <option value="Flight">항공 (Flight)</option>
+                        <option value="Road">도로 (Road)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="importance">제품 중요도 (Product Importance):</label>
+                    <select id="importance">
+                        <option value="low">낮음 (Low)</option>
+                        <option value="medium">중간 (Medium)</option>
+                        <option value="high">높음 (High)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="discount">적용된 할인율 (%): <span id="discount-val" style="color:#e74c3c; font-size: 1.2em;">5</span>%</label>
+                    <input type="range" id="discount" min="0" max="65" step="1" value="5">
+                </div>
+
+                <button id="predict-btn">AI 지연 예측하기</button>
+            </section>
+
+            <section class="result-section">
+                <h2>예측 결과 및 솔루션</h2>
+                <div id="result-box" class="result-box empty">
+                    화물 정보를 입력하고 예측 버튼을 눌러주세요.
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        /* --- JavaScript 로직 부분 --- */
+        // 슬라이더 요소 가져오기
+        const weightSlider = document.getElementById('weight');
+        const weightVal = document.getElementById('weight-val');
+        const discountSlider = document.getElementById('discount');
+        const discountVal = document.getElementById('discount-val');
+        const predictBtn = document.getElementById('predict-btn');
+        const resultBox = document.getElementById('result-box');
+
+        // 슬라이더를 움직일 때마다 텍스트 숫자 실시간 변경
+        weightSlider.addEventListener('input', function() {
+            weightVal.textContent = this.value;
+        });
+
+        discountSlider.addEventListener('input', function() {
+            discountVal.textContent = this.value;
+        });
+
+        // 예측 버튼을 눌렀을 때 실행되는 함수
+        predictBtn.addEventListener('click', function() {
+            // 현재 입력된 값들 가져오기
+            const weight = parseInt(weightSlider.value);
+            const mode = document.getElementById('mode').value;
+            const discount = parseInt(discountSlider.value);
+            
+            // 기존 결과 박스 초기화
+            resultBox.className = 'result-box'; 
+
+            // AI 판단 로직 (의사결정나무 시뮬레이션)
+            if (discount >= 15) {
+                resultBox.classList.add('danger');
+                resultBox.innerHTML = `
+                    🚨 지연 위험이 매우 높습니다. (지연 확률 85%)
+                    <span class="solution-text"><b>[원인]</b> 높은 할인율(${discount}%)로 인해 프로모션 물류 폭주로 판단됩니다.<br><b>[해결]</b> 물류 센터 병목 현상이 예상되므로 대체 운송 루트를 확보하세요.</span>
+                `;
+            } else if (weight >= 3000 && mode === 'Ship') {
+                resultBox.classList.add('danger');
+                resultBox.innerHTML = `
+                    🚨 배송 지연이 예상됩니다. (지연 확률 72%)
+                    <span class="solution-text"><b>[원인]</b> 고중량(${weight}g) 화물을 선박으로 운송할 시 하역 지연 빈도가 높습니다.<br><b>[해결]</b> 고객에게 안내 후 '항공(Flight)' 운송으로 변경을 검토하세요.</span>
+                `;
+            } else {
+                resultBox.classList.add('success');
+                resultBox.innerHTML = `
+                    ✅ 정시 도착이 예상됩니다.
+                    <span class="solution-text">현재 선택하신 운송 수단(${mode})과 프로세스가 적합합니다.<br>기존 배송 일정을 유지하세요.</span>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>
